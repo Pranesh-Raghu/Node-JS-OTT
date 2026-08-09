@@ -72,14 +72,24 @@ export function Movie() {
     // M/D/Y for US browsers on a release-date field people compare across
     // titles. timeZone: 'UTC' keeps the date's calendar day pinned to what's
     // stored, since the string arrives with no time component to localize.
-    const formattedReleaseDate = movie.releaseDate
-        ? new Date(`${movie.releaseDate}T00:00:00Z`).toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-              timeZone: 'UTC',
-          })
-        : 'TBA';
+    //
+    // Precision-aware: some titles (announced-but-undated sequels, e.g.
+    // Ghost Rider) only have a release YEAR, stored as Jan 1 of that year
+    // (see src/lib/dates.js's parseReleaseDate) so the DATE column has
+    // something to sort by - showing "1 January 2028" as if that were a
+    // real confirmed date would be wrong. release_date_precision says
+    // which parts of the stored date are actually meaningful.
+    let formattedReleaseDate = 'TBA';
+    if (movie.releaseDate) {
+        const d = new Date(`${movie.releaseDate}T00:00:00Z`);
+        if (movie.releaseDatePrecision === 'year') {
+            formattedReleaseDate = d.toLocaleDateString('en-GB', { year: 'numeric', timeZone: 'UTC' });
+        } else if (movie.releaseDatePrecision === 'month') {
+            formattedReleaseDate = d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        } else if (movie.releaseDatePrecision !== 'unknown') {
+            formattedReleaseDate = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+        }
+    }
 
     // Prefer the official title logo (TMDB's title-treatment art, e.g. the
     // stylized bat-logo for "The Dark Knight Rises") over plain text when

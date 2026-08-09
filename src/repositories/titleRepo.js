@@ -73,7 +73,7 @@ async function searchPublished(query, { limit = 30 } = {}) {
 // reason - see src/mcp/server.js.)
 async function findById(id) {
     const [rows] = await pool.execute(
-        `SELECT id, title, poster_url, release_date, trailer_youtube_key, status, synopsis, imdb_rating, logo_url
+        `SELECT id, title, poster_url, release_date, release_date_precision, trailer_youtube_key, status, synopsis, imdb_rating, logo_url
          FROM titles WHERE id = ? AND status = 'published' AND deleted_at IS NULL`,
         [id]
     );
@@ -94,6 +94,7 @@ async function findById(id) {
         title: row.title,
         poster: row.poster_url,
         releaseDate: row.release_date,
+        releaseDatePrecision: row.release_date_precision,
         trailerYoutubeKey: row.trailer_youtube_key,
         synopsis: row.synopsis,
         logoUrl: row.logo_url,
