@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout.jsx';
+import { ToastTitle } from '../components/ToastTitle.jsx';
 import { api } from '../lib/api.js';
 import { useToast } from '../context/ToastContext.jsx';
 
@@ -23,7 +24,12 @@ export function Watchlist() {
         try {
             await api.delete(`/api/watchlist/${item.id}`);
             setItems((prev) => prev.filter((i) => i.id !== item.id));
-            showToast('info', `Removed "${item.title}" from your watchlist`);
+            showToast(
+                'info',
+                <>
+                    Removed <ToastTitle title={item.title} logoUrl={item.logoUrl} /> from your watchlist
+                </>
+            );
         } catch {
             showToast('error', 'Could not remove that title. Please try again.');
         }

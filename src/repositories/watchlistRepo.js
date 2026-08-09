@@ -17,14 +17,14 @@ const { pool } = require('../db/pool');
 // ({id, title, poster}), so the React watchlist page is a straight port.
 async function listByProfile(profileId) {
     const [rows] = await pool.execute(
-        `SELECT t.id, t.title, t.poster_url
+        `SELECT t.id, t.title, t.poster_url, t.logo_url
          FROM watchlist_items w
          JOIN titles t ON t.id = w.title_id
          WHERE w.profile_id = ? AND t.status = 'published' AND t.deleted_at IS NULL
          ORDER BY w.added_at DESC`,
         [profileId]
     );
-    return rows.map((r) => ({ id: String(r.id), title: r.title, poster: r.poster_url }));
+    return rows.map((r) => ({ id: String(r.id), title: r.title, poster: r.poster_url, logoUrl: r.logo_url }));
 }
 
 // INSERT...SELECT (not a plain INSERT VALUES) so a nonexistent or
