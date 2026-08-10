@@ -1,0 +1,50 @@
+name: Refresh catalog metadata
+
+# The IMDB rating / synopsis / title-logo backfill scripts (scripts/fetch-
+# imdb-ratings.js, fetch-synopses.js, fetch-title-logos.js) are all
+# idempotent and resumable (they only touch rows where the relevant column
+# is still NULL - see each script's own header comment), which makes them
+# safe to just re-run on a schedule rather than relying on someone
+# remembering to do it by hand whenever an announced-but-undated title
+# (Man of Tomorrow, The Batman 2, ...) finally gets a real release date,
+# rating, and reviews.
+#
+# Weekly, not daily: OMDb's free tier caps at 1,000 requests/day and this
+# catalog is small enough that daily runs would mostly re-confirm "still
+# nothing new" - see DAILY_REQUEST_CAP in fetch-imdb-ratings.js.
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Monday, an off-the-hour minute - see cron scheduling guidance
+  workflow_dispatch: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      # src/db/pool.js only sets `ssl: {...}` on the pg Pool when
+      # NODE_ENV === 'production' - Neon requires TLS, and an explicit
+      # `ssl: false` (the non-production branch) would override whatever
+      # sslmode the DATABASE_URL string itself specifies. Matches how the
+      # real Render deployment connects to this same database.
+      NODE_ENV: production
+      DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      # These scripts never touch sessions/auth, but they require
+      # ../src/db/pool -> ../src/config, whose zod schema demands a 16+
+      # char SESSION_SECRET at process start regardless (src/config/
+      # index.js exits the process on any missing/invalid var) - a fixed
+      # placeholder is fine since nothing session-related ever reads it.
+      SESSION_SECRET: unused-in-this-workflow-but-required-by-config-schema
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - name: Fetch IMDB ratings
+        run: node scripts/fetch-imdb-ratings.js
+      - name: Fetch synopses
+        run: node scripts/fetch-synopses.js
+      - name: Fetch title logos
+        run: node scripts/fetch-title-logos.js
