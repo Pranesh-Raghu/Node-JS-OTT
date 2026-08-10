@@ -69,6 +69,34 @@ test('GET /api/titles/:id for a nonexistent id returns 404, not a rendered page'
     assert.equal(res.status, 404);
 });
 
+// Regression test for titleRepo.findById's shape: synopsis, imdbRating,
+// logoUrl, and releaseDatePrecision were all added in the same session
+// (movie page enrichment) - each is nullable in the DB (most titles won't
+// have a logo, an unrated title has no imdbRating, etc.), so this checks
+// the KEYS are present with the right type-or-null, not that any
+// particular title has non-null values (that depends on which backfill
+// scripts have been run against whichever DB this test hits).
+test('GET /api/titles/:id includes synopsis, imdbRating, logoUrl, releaseDatePrecision', async () => {
+    const [[title]] = await pool.execute("SELECT id FROM titles WHERE status = 'published' LIMIT 1");
+    assert.ok(title, 'expected at least one published title to exist for this test to run against');
+
+    const res = await request(app).get(`/api/titles/${title.id}`);
+    assert.equal(res.status, 200);
+    const { movie } = res.body;
+
+    assert.ok('synopsis' in movie);
+    assert.ok(movie.synopsis === null || typeof movie.synopsis === 'string');
+
+    assert.ok('imdbRating' in movie);
+    assert.ok(movie.imdbRating === null || typeof movie.imdbRating === 'number');
+
+    assert.ok('logoUrl' in movie);
+    assert.ok(movie.logoUrl === null || typeof movie.logoUrl === 'string');
+
+    assert.ok('releaseDatePrecision' in movie);
+    assert.ok(['day', 'month', 'year', 'unknown'].includes(movie.releaseDatePrecision));
+});
+
 test('GET /movie/:id shell serves the SPA for anyone (guard is at the API layer + the FGA route guard)', async () => {
     const res = await request(app).get('/movie/1');
     assert.ok(res.status === 200 || res.status === 404); // 404 if id 1 doesn't exist in this DB; either way, not a 500
@@ -123,7 +151,14 @@ test('signup -> watchlist add/list/remove works end-to-end', async (t) => {
     assert.equal(addRes.body.added, true);
 
     const listRes = await agent.get('/api/watchlist');
-    assert.ok(listRes.body.items.some((item) => item.id === String(title.id)));
+    const listedItem = listRes.body.items.find((item) => item.id === String(title.id));
+    assert.ok(listedItem);
+    // watchlistRepo.listByProfile started returning logo_url alongside
+    // title/poster in the same session as the toast redesign that needs
+    // it (Home.jsx/Watchlist.jsx's ToastTitle component) - a title with no
+    // logo yet is null, not an absent key.
+    assert.ok('logoUrl' in listedItem);
+    assert.ok(listedItem.logoUrl === null || typeof listedItem.logoUrl === 'string');
 
     const removeRes = await agent.delete(`/api/watchlist/${title.id}`).set('X-CSRF-Token', token);
     assert.equal(removeRes.status, 200);
