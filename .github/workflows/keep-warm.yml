@@ -11,9 +11,9 @@ name: Keep Render services warm
 # connection, not just the process - a cold DB pool would still cost a
 # real request its first hit even with the app itself already warm.
 on:
+  workflow_dispatch: {}
   schedule:
     - cron: '*/10 * * * *'
-  workflow_dispatch: {}
 
 jobs:
   ping:
