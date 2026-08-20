@@ -3,6 +3,7 @@ const { safeRedirect } = require('../lib/safeRedirect');
 const sessionDeviceRepo = require('../repositories/sessionDeviceRepo');
 const logger = require('../logger');
 const googleAuth = require('../auth/google');
+const { notifySignInEvent } = require('../lib/notify');
 
 function regenerateSession(req) {
     // Bug fix: express-session's regenerate() destroys the old session and
@@ -45,6 +46,9 @@ async function handleLogin(req, res, next) {
         req.session.user = user.username;
         req.session.email = user.email || null;
         req.session.avatarUrl = user.avatar_url || null;
+        // Not awaited: notifySignInEvent already swallows its own errors,
+        // and a slow/unreachable EmailJS shouldn't delay this redirect.
+        notifySignInEvent({ event: 'login', email: user.email, username: user.username });
         safeRedirect(res, redirectTo, '/');
     } catch (err) {
         next(err);
@@ -69,6 +73,7 @@ async function handleSignup(req, res, next) {
         req.session.user = result.username;
         req.session.email = email;
         req.session.avatarUrl = null;
+        notifySignInEvent({ event: 'signup', email, username: result.username });
         res.redirect('/');
     } catch (err) {
         next(err);
@@ -148,6 +153,7 @@ async function handleGoogleCallback(req, res, next) {
         req.session.user = user.username;
         req.session.email = user.email || null;
         req.session.avatarUrl = user.avatar_url || null;
+        notifySignInEvent({ event: 'google', email: user.email, username: user.username });
         safeRedirect(res, redirectTo, '/');
     } catch (err) {
         next(err);
