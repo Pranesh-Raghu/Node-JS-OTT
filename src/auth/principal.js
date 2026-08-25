@@ -1,5 +1,5 @@
 const { verifyAccessToken } = require('./oidc/keys').default;
-const { verifyApiKey } = require('./api-keys');
+const { verifyApiKey } = require('./api-keys').default;
 
 const RESOURCE_ID = process.env.MCP_RESOURCE_ID || 'http://localhost:1000/mcp';
 

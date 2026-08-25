@@ -1,5 +1,5 @@
-const crypto = require('crypto');
-const { pool } = require('../../db/pool');
+import { randomBytes, createHmac } from 'crypto';
+import { pool } from '../../db/pool';
 
 // HMAC-SHA256 with a server-side pepper, not bcrypt/argon2id. The key
 // already carries 128 bits of CSPRNG entropy, so a slow KDF buys no security
@@ -8,15 +8,15 @@ const { pool } = require('../../db/pool');
 const PEPPER = process.env.API_KEY_PEPPER || 'dev-only-pepper-change-me';
 
 function generateKey() {
-    const random = crypto.randomBytes(16);
-    const keyIdBytes = crypto.randomBytes(6);
+    const random = randomBytes(16);
+    const keyIdBytes = randomBytes(6);
     const keyId = keyIdBytes.toString('base64url');
     const fullKey = `ctv_live_${keyId}_${random.toString('base64url')}`;
     return { fullKey, keyIdBytes };
 }
 
 function hmac(fullKey) {
-    return crypto.createHmac('sha256', PEPPER).update(fullKey).digest();
+    return createHmac('sha256', PEPPER).update(fullKey).digest();
 }
 
 async function createApiKey({ accountId, name, scope, expiresInDays = 90 }) {
@@ -63,4 +63,4 @@ async function verifyApiKey(fullKey) {
     return { accountId: row.owner_account_id, scope: row.scope, keyId: row.key_id };
 }
 
-module.exports = { createApiKey, verifyApiKey, listApiKeys, revokeApiKey };
+export default { createApiKey, verifyApiKey, listApiKeys, revokeApiKey };

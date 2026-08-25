@@ -1,6 +1,6 @@
-const crypto = require('crypto');
-const { pool } = require('../../db/pool');
-const { DCR_ALLOWED_SCOPES } = require('./scopes');
+import { randomBytes, createHash } from 'crypto';
+import { pool } from '../../db/pool';
+import { DCR_ALLOWED_SCOPES } from './scopes';
 
 // --- CIMD fetcher (simplified) ---
 // Per the "move fast" directive this does basic hostname/scheme validation
@@ -12,12 +12,12 @@ const { DCR_ALLOWED_SCOPES } = require('./scopes');
 // server could answer the check with a public IP and the real connection
 // with an internal one). TLS still validates the certificate against the
 // original hostname via `servername`, so this isn't a cert-pinning bypass.
-const net = require('net');
-const https = require('https');
-const dns = require('dns').promises;
+import { isIP } from 'net';
+import { request } from 'https';
+import { promises as dns } from 'dns';
 
 function isPrivateIp(ip) {
-    if (net.isIP(ip) === 4) {
+    if (isIP(ip) === 4) {
         const parts = ip.split('.').map(Number);
         if (parts[0] === 127 || parts[0] === 10 || parts[0] === 0) return true;
         if (parts[0] === 169 && parts[1] === 254) return true;
@@ -25,7 +25,7 @@ function isPrivateIp(ip) {
         if (parts[0] === 192 && parts[1] === 168) return true;
         return false;
     }
-    if (net.isIP(ip) === 6) {
+    if (isIP(ip) === 6) {
         return ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80');
     }
     return false;
@@ -62,7 +62,7 @@ async function fetchCimdDocument(clientIdUrl) {
 
     try {
         const res = await new Promise((resolve, reject) => {
-            const req = https.request(
+            const req = request(
                 {
                     // Connect straight to the pinned, already-validated
                     // address. `servername` keeps SNI and certificate
@@ -172,9 +172,9 @@ async function registerClient({ clientName, redirectUris, grantTypes, scope }) {
     const requestedScopes = (scope || 'catalog:read').split(' ').filter((s) => DCR_ALLOWED_SCOPES.has(s));
     const finalScope = requestedScopes.length > 0 ? requestedScopes.join(' ') : 'catalog:read';
 
-    const clientId = `dcr_${crypto.randomBytes(16).toString('base64url')}`;
-    const registrationAccessToken = crypto.randomBytes(32).toString('base64url');
-    const ratHash = crypto.createHash('sha256').update(registrationAccessToken).digest();
+    const clientId = `dcr_${randomBytes(16).toString('base64url')}`;
+    const registrationAccessToken = randomBytes(32).toString('base64url');
+    const ratHash = createHash('sha256').update(registrationAccessToken).digest();
 
     await pool.execute(
         `INSERT INTO oauth_clients
@@ -194,4 +194,4 @@ async function registerClient({ clientName, redirectUris, grantTypes, scope }) {
     };
 }
 
-module.exports = { findClient, registerClient };
+export default { findClient, registerClient };

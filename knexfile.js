@@ -13,7 +13,5 @@ const base = {
     },
 };
 
-module.exports = {
-    development: base,
-    production: base,
-};
+export const development = base;
+export const production = base;

@@ -1,19 +1,16 @@
-import { Router, urlencoded, json } from 'express';
-import { createHash, randomBytes } from 'crypto';
-import { ulid } from 'ulid';
-import { decodeJwt } from 'jose';
-import { pool, withTransaction } from '../../db/pool';
-import { findClient, registerClient } from './clients';
-import default from './redirectUri';
-const { isValidRedirectUri } = default;
-import _default from './pkce';
-const { isValidChallenge, verifyPkce } = _default;
-import { intersectScopes } from './scopes';
-import __default from './keys';
-const { getJwks, signAccessToken } = __default;
-import { safeRedirect } from '../../lib/safeRedirect';
+const express = require('express');
+const crypto = require('crypto');
+const { ulid } = require('ulid');
+const { decodeJwt } = require('jose');
+const { pool, withTransaction } = require('../../db/pool');
+const { findClient, registerClient } = require('./clients').default;
+const { isValidRedirectUri } = require('./redirectUri').default;
+const { isValidChallenge, verifyPkce } = require('./pkce').default;
+const { intersectScopes } = require('./scopes');
+const { getJwks, signAccessToken } = require('./keys').default;
+const { safeRedirect } = require('../../lib/safeRedirect');
 
-const router = Router();
+const router = express.Router();
 const ISSUER = process.env.OAUTH_ISSUER || 'http://localhost:1000';
 const RESOURCE_ID = process.env.MCP_RESOURCE_ID || `${ISSUER}/mcp`;
 
@@ -34,7 +31,7 @@ function isValidResource(resource) {
 }
 
 function hashCode(code) {
-    return createHash('sha256').update(code).digest();
+    return crypto.createHash('sha256').update(code).digest();
 }
 
 // --- Discovery ---
@@ -180,7 +177,7 @@ router.post('/oauth/consent', async (req, res, next) => {
         if (accountRows.length === 0) return res.status(400).send('Account not found');
         const accountId = accountRows[0].id;
 
-        const code = randomBytes(32).toString('base64url');
+        const code = crypto.randomBytes(32).toString('base64url');
         await pool.execute(
             `INSERT INTO oauth_authorization_codes
                (code_hash, client_id, account_id, redirect_uri, code_challenge, scope, resource, expires_at)
@@ -201,7 +198,7 @@ router.post('/oauth/consent', async (req, res, next) => {
 
 // --- Token ---
 
-router.post('/oauth/token', urlencoded({ extended: false }), async (req, res, next) => {
+router.post('/oauth/token', express.urlencoded({ extended: false }), async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     try {
         const { grant_type: grantType } = req.body;
@@ -273,11 +270,11 @@ router.post('/oauth/token', urlencoded({ extended: false }), async (req, res, ne
                 [familyId, codeHash]
             );
 
-            const refreshToken = randomBytes(32).toString('base64url');
+            const refreshToken = crypto.randomBytes(32).toString('base64url');
             await pool.execute(
                 `INSERT INTO oauth_refresh_tokens (token_hash, family_id, expires_at)
                  VALUES (?, ?, NOW() + INTERVAL '14 days')`,
-                [createHash('sha256').update(refreshToken).digest(), familyId]
+                [crypto.createHash('sha256').update(refreshToken).digest(), familyId]
             );
 
             const jti = ulid();
@@ -302,7 +299,7 @@ router.post('/oauth/token', urlencoded({ extended: false }), async (req, res, ne
             const { refresh_token: refreshToken, client_id: clientId } = req.body;
             if (!refreshToken) return res.status(400).json({ error: 'invalid_request' });
 
-            const tokenHash = createHash('sha256').update(refreshToken).digest();
+            const tokenHash = crypto.createHash('sha256').update(refreshToken).digest();
             const result = await withTransaction(async (conn) => {
                 const [updateResult] = await conn.execute(
                     `UPDATE oauth_refresh_tokens SET rotated_at = NOW()
@@ -345,11 +342,11 @@ router.post('/oauth/token', urlencoded({ extended: false }), async (req, res, ne
                 const client = await findClient(clientId);
                 if (!client || !client.grantTypes.includes('refresh_token')) return null;
 
-                const newRefreshToken = randomBytes(32).toString('base64url');
+                const newRefreshToken = crypto.randomBytes(32).toString('base64url');
                 await conn.execute(
                     `INSERT INTO oauth_refresh_tokens (token_hash, family_id, expires_at)
                      VALUES (?, ?, NOW() + INTERVAL '14 days')`,
-                    [createHash('sha256').update(newRefreshToken).digest(), family.family_id]
+                    [crypto.createHash('sha256').update(newRefreshToken).digest(), family.family_id]
                 );
                 return { family, newRefreshToken };
             });
@@ -389,13 +386,13 @@ router.post('/oauth/token', urlencoded({ extended: false }), async (req, res, ne
 // different client's session by guessing/copying it. Per RFC 7009 §2.2, an
 // invalid/unknown/mismatched token still returns 200: this endpoint never
 // reveals whether a given token exists.
-router.post('/oauth/revoke', urlencoded({ extended: false }), async (req, res, next) => {
+router.post('/oauth/revoke', express.urlencoded({ extended: false }), async (req, res, next) => {
     try {
         const { token, token_type_hint: hint, client_id: clientId } = req.body;
         if (!token || !clientId) return res.status(400).json({ error: 'invalid_request' });
 
         if (hint !== 'access_token') {
-            const tokenHash = createHash('sha256').update(token).digest();
+            const tokenHash = crypto.createHash('sha256').update(token).digest();
             const [rows] = await pool.execute(
                 `SELECT f.family_id, f.client_id FROM oauth_refresh_tokens rt
                  JOIN oauth_token_families f ON f.family_id = rt.family_id
@@ -437,7 +434,7 @@ router.post('/oauth/revoke', urlencoded({ extended: false }), async (req, res, n
 
 // --- DCR ---
 
-router.post('/oauth/register', json(), async (req, res, next) => {
+router.post('/oauth/register', express.json(), async (req, res, next) => {
     try {
         const client = await registerClient({
             clientName: req.body.client_name,
@@ -457,4 +454,4 @@ router.post('/oauth/register', json(), async (req, res, next) => {
     }
 });
 
-export default router;
+module.exports = router;

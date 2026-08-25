@@ -1,6 +1,6 @@
 'use strict';
 
-const { createApiKey, listApiKeys, revokeApiKey } = require('../../auth/api-keys');
+const { createApiKey, listApiKeys, revokeApiKey } = require('../../auth/api-keys').default;
 const { getOrCreateAccountIdForUsername } = require('../../lib/accountLookup');
 const { timestampToIso } = require('../../lib/dates');
 const { ALL_SCOPES } = require('../../auth/oidc/scopes');
