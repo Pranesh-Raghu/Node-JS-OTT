@@ -4,7 +4,7 @@ const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/ser
 const { z } = require('zod');
 const { requireBearerAuth } = require('../auth/principal');
 const catalogService = require('../services/catalogService');
-const { can } = require('../authz/fga');
+const { can } = require('../authz/fga').default;
 
 const router = express.Router();
 router.use(express.json());

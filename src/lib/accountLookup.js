@@ -15,7 +15,7 @@
 
 const { ulid } = require('ulid');
 const { pool, withTransaction } = require('../db/pool');
-const { writeTuples } = require('../authz/fga');
+const { writeTuples } = require('../authz/fga').default;
 const logger = require('../logger');
 const { createTtlCache } = require('./ttlCache');
 

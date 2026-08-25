@@ -1,4 +1,4 @@
-const { can } = require('./fga');
+const { can } = require('./fga').default;
 const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup');
 const { pool } = require('../db/pool');
 

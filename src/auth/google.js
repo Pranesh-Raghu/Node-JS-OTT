@@ -3,7 +3,7 @@
 // call the userinfo endpoint with the access token rather than parsing the
 // ID token ourselves — simpler for a "move fast" pass, at the cost of one
 // extra HTTP round trip per login versus verifying the ID token locally.
-const crypto = require('crypto');
+import { randomBytes } from 'crypto';
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -60,7 +60,7 @@ async function exchangeCodeForProfile(req, code) {
 }
 
 function generateState() {
-    return crypto.randomBytes(24).toString('base64url');
+    return randomBytes(24).toString('base64url');
 }
 
-module.exports = { buildAuthUrl, exchangeCodeForProfile, generateState };
+export default { buildAuthUrl, exchangeCodeForProfile, generateState };

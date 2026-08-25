@@ -2,7 +2,7 @@ const authService = require('../services/authService').default;
 const { safeRedirect } = require('../lib/safeRedirect');
 const sessionDeviceRepo = require('../repositories/sessionDeviceRepo');
 const logger = require('../logger');
-const googleAuth = require('../auth/google');
+const googleAuth = require('../auth/google').default;
 const { notifySignInEvent } = require('../lib/notify');
 
 function regenerateSession(req) {
