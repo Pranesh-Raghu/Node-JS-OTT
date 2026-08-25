@@ -16,7 +16,7 @@ const accountRoutes = require('./routes/accountRoutes');
 const apiRoutes = require('./routes/apiRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { csrfSynchronisedProtection, attachCsrfToken } = require('./middleware/csrf');
-const { globalLimiter, authLimiter } = require('./middleware/rateLimit');
+const { globalLimiter, authLimiter, oauthLimiter, oauthRegisterLimiter } = require('./middleware/rateLimit');
 const { trackSessionDevice } = require('./middleware/trackSessionDevice');
 const { attachViewHelpers } = require('./middleware/locals');
 const { avatarUploadMiddleware } = require('./middleware/avatarUpload');
@@ -159,6 +159,8 @@ function createApp() {
     app.use('/', accountRoutes);
     app.use('/admin/login', authLimiter);
     app.use('/admin', adminRoutes);
+    app.use(['/oauth/authorize', '/oauth/consent', '/oauth/token', '/oauth/revoke'], oauthLimiter);
+    app.use('/oauth/register', oauthRegisterLimiter);
     app.use('/', oauthRoutes);
     app.use('/mcp', mcpRouter);
 

@@ -156,6 +156,16 @@ async function verifyAccessToken(token, { audience } = {}) {
     if (protectedHeader.typ !== 'at+jwt') {
         throw new Error('Wrong token type');
     }
+    // Access tokens are stateless JWTs with no server-side session to delete,
+    // so POST /oauth/revoke (src/auth/oidc/routes.js) can't invalidate one by
+    // deleting a row - it records the jti here instead, and every
+    // verification checks it. expires_at bounds the check to the token's own
+    // remaining lifetime (10 minutes), so this table never needs to hold more
+    // than a few minutes' worth of revocations at a time.
+    if (payload.jti) {
+        const [revoked] = await pool.execute('SELECT 1 FROM revoked_jti WHERE jti = ? AND expires_at > NOW()', [payload.jti]);
+        if (revoked.length > 0) throw new Error('Token has been revoked');
+    }
     return payload;
 }
 

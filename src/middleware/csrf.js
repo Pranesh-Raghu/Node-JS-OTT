@@ -12,6 +12,7 @@ const { csrfSynchronisedProtection, generateToken } = csrfSync({
     skipCsrfProtection: (req) =>
         req.path === '/oauth/token' ||
         req.path === '/oauth/register' ||
+        req.path === '/oauth/revoke' ||
         req.path.startsWith('/mcp'),
 });
 

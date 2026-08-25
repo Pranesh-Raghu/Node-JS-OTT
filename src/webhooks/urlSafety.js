@@ -9,11 +9,11 @@
 // import. Keep the two in sync by hand if either changes.
 'use strict';
 
-const net = require('net');
-const dns = require('dns').promises;
+import { isIP } from 'net';
+import { promises as dns } from 'dns';
 
 function isPrivateIp(ip) {
-    if (net.isIP(ip) === 4) {
+    if (isIP(ip) === 4) {
         const parts = ip.split('.').map(Number);
         if (parts[0] === 127 || parts[0] === 10 || parts[0] === 0) return true;
         if (parts[0] === 169 && parts[1] === 254) return true;
@@ -21,7 +21,7 @@ function isPrivateIp(ip) {
         if (parts[0] === 192 && parts[1] === 168) return true;
         return false;
     }
-    if (net.isIP(ip) === 6) {
+    if (isIP(ip) === 6) {
         return ip === '::1' || ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80');
     }
     return false;
@@ -93,4 +93,4 @@ async function resolveDeliveryAddress(url) {
     return { address: addresses[0].address, family: addresses[0].family, isLocalHttp: false };
 }
 
-module.exports = { validateWebhookUrl, resolveDeliveryAddress, isPrivateIp };
+export default { validateWebhookUrl, resolveDeliveryAddress, isPrivateIp };

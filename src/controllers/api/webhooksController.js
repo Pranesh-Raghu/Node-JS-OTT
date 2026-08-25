@@ -1,7 +1,7 @@
 'use strict';
 
 const webhookRepo = require('../../repositories/webhookRepo');
-const { validateWebhookUrl } = require('../../webhooks/urlSafety');
+const { validateWebhookUrl } = require('../../webhooks/urlSafety').default;
 const { getOrCreateAccountIdForUsername } = require('../../lib/accountLookup');
 const { timestampToIso } = require('../../lib/dates');
 

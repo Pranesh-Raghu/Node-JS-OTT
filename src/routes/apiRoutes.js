@@ -9,6 +9,7 @@ const apiCatalogController = require('../controllers/api/catalogController');
 const watchlistController = require('../controllers/api/watchlistController');
 const apiSessionsController = require('../controllers/api/sessionsController');
 const apiWebhooksController = require('../controllers/api/webhooksController');
+const apiKeysController = require('../controllers/api/apiKeysController');
 const apiProfileController = require('../controllers/api/profileController');
 const apiAdminController = require('../controllers/api/adminController');
 const { setThemeCookie } = require('../lib/theme');
@@ -62,6 +63,13 @@ router.get('/api/account/webhooks', requireApiLogin, apiWebhooksController.list)
 router.post('/api/account/webhooks', requireApiLogin, apiWebhooksController.create);
 router.post('/api/account/webhooks/:id/toggle', requireApiLogin, apiWebhooksController.toggle);
 router.delete('/api/account/webhooks/:id', requireApiLogin, apiWebhooksController.remove);
+
+// Lets a logged-in user mint/revoke a `ctv_live_...` API key for MCP bearer
+// auth (src/auth/principal.js) - createApiKey previously had no caller
+// anywhere in the app.
+router.get('/api/account/api-keys', requireApiLogin, apiKeysController.list);
+router.post('/api/account/api-keys', requireApiLogin, apiKeysController.create);
+router.delete('/api/account/api-keys/:id', requireApiLogin, apiKeysController.remove);
 
 // avatarUploadMiddleware (mounted on '/api/account/avatar' in src/app.js)
 // runs before this router for that path - see its own comment for why it

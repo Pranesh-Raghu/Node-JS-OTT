@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { ulid } = require('ulid');
+const { decodeJwt } = require('jose');
 const { pool, withTransaction } = require('../../db/pool');
 const { findClient, registerClient } = require('./clients');
 const { isValidRedirectUri } = require('./redirectUri');
@@ -13,6 +14,22 @@ const router = express.Router();
 const ISSUER = process.env.OAUTH_ISSUER || 'http://localhost:1000';
 const RESOURCE_ID = process.env.MCP_RESOURCE_ID || `${ISSUER}/mcp`;
 
+// RFC 8707 audience restriction: a client can only ask for an access token
+// scoped to a `resource` this authorization server actually knows about, not
+// an arbitrary string it happens to send. Without this, an `aud` claim of
+// the client's choosing gets minted into the token unchecked (harmless today
+// since requireBearerAuth pins `audience: RESOURCE_ID` on verification, but
+// an audience-confusion vector the moment a second resource server trusts
+// this issuer).
+const ALLOWED_RESOURCES = new Set(
+    [RESOURCE_ID, ...(process.env.OAUTH_ALLOWED_RESOURCES || '').split(',').map((s) => s.trim())].filter(Boolean)
+);
+
+function isValidResource(resource) {
+    if (!resource) return true; // optional; signAccessToken falls back to RESOURCE_ID
+    return ALLOWED_RESOURCES.has(resource);
+}
+
 function hashCode(code) {
     return crypto.createHash('sha256').update(code).digest();
 }
@@ -24,6 +41,7 @@ router.get('/.well-known/oauth-authorization-server', (req, res) => {
         issuer: ISSUER,
         authorization_endpoint: `${ISSUER}/oauth/authorize`,
         token_endpoint: `${ISSUER}/oauth/token`,
+        revocation_endpoint: `${ISSUER}/oauth/revoke`,
         registration_endpoint: `${ISSUER}/oauth/register`,
         jwks_uri: `${ISSUER}/oauth/jwks`,
         scopes_supported: ['catalog:read', 'watchlist:read', 'watchlist:write'],
@@ -83,15 +101,33 @@ router.get('/oauth/authorize', async (req, res, next) => {
         };
 
         if (responseType !== 'code') return errorRedirect('unsupported_response_type');
+        if (!client.grantTypes.includes('authorization_code')) {
+            return errorRedirect('unauthorized_client', 'Client is not registered for the authorization_code grant');
+        }
         if (codeChallengeMethod !== 'S256') return errorRedirect('invalid_request', 'code_challenge_method must be S256');
         if (!isValidChallenge(codeChallenge)) return errorRedirect('invalid_request', 'invalid code_challenge');
         if (!state) return errorRedirect('invalid_request', 'state is required');
+        if (!isValidResource(resource)) return errorRedirect('invalid_target', 'resource is not registered for this authorization server');
 
         const requestedScopes = intersectScopes(scope || 'catalog:read', new Set(client.scope.split(' ')));
         if (requestedScopes.length === 0) return errorRedirect('invalid_scope');
 
+        // Single source of truth for what gets consented to: stashed in the
+        // session here (server-validated) and read back verbatim by POST
+        // /oauth/consent, which never trusts its own request body for these
+        // fields - a tampered consent-form submission can no longer mint a
+        // code with a different scope/challenge than what was actually
+        // presented to the user on this page.
+        req.session.pendingAuthRequest = {
+            clientId,
+            redirectUri,
+            codeChallenge,
+            scope: requestedScopes.join(' '),
+            state,
+            resource: resource || null,
+        };
+
         if (!req.session.user) {
-            req.session.pendingAuthRequest = { clientId, redirectUri, codeChallenge, scope: requestedScopes.join(' '), state, resource };
             return res.redirect(`/login?redirectTo=${encodeURIComponent('/oauth/consent')}`);
         }
 
@@ -101,7 +137,6 @@ router.get('/oauth/authorize', async (req, res, next) => {
             scopes: requestedScopes,
             isLoopback: /^https?:\/\/(127\.0\.0\.1|\[::1\]|localhost)/.test(redirectUri),
             formAction: '/oauth/consent',
-            hiddenFields: { clientId, redirectUri, codeChallenge, scope: requestedScopes.join(' '), state, resource: resource || '' },
             csrfToken: res.locals.csrfToken,
         });
     } catch (err) {
@@ -118,8 +153,20 @@ router.get('/oauth/consent', (req, res) => {
 
 router.post('/oauth/consent', async (req, res, next) => {
     try {
-        const { clientId, redirectUri, codeChallenge, scope, state, resource } = req.body;
         if (!req.session.user) return res.status(401).send('Not logged in');
+
+        // Deliberately NOT read from req.body: every one of these fields was
+        // already validated (grant type, redirect_uri, PKCE challenge shape,
+        // scope intersected against the client's allowed scopes, resource
+        // allowlist) by GET /oauth/authorize before it stashed this object in
+        // the session. Trusting req.body here instead let a tampered consent
+        // POST mint a code (and later an access token) for a broader scope
+        // or a different code_challenge than what the user actually saw on
+        // the consent page - csrf-sync only proves the POST came from this
+        // origin, not that its field values are the ones rendered.
+        const pending = req.session.pendingAuthRequest;
+        if (!pending) return res.status(400).send('No pending authorization request');
+        const { clientId, redirectUri, codeChallenge, scope, state, resource } = pending;
 
         const client = await findClient(clientId);
         if (!client || !isValidRedirectUri(redirectUri, client.redirectUris)) {
@@ -137,6 +184,7 @@ router.post('/oauth/consent', async (req, res, next) => {
              VALUES (?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL '60 seconds')`,
             [hashCode(code), clientId, accountId, redirectUri, codeChallenge, scope, resource || null]
         );
+        delete req.session.pendingAuthRequest; // one-shot: a code has been minted from it
 
         const url = new URL(redirectUri);
         url.searchParams.set('code', code);
@@ -159,6 +207,11 @@ router.post('/oauth/token', express.urlencoded({ extended: false }), async (req,
             const { code, redirect_uri: redirectUri, client_id: clientId, code_verifier: codeVerifier } = req.body;
             if (!code || !codeVerifier || !clientId) {
                 return res.status(400).json({ error: 'invalid_request' });
+            }
+
+            const client = await findClient(clientId);
+            if (!client || !client.grantTypes.includes('authorization_code')) {
+                return res.status(400).json({ error: 'unauthorized_client' });
             }
 
             const codeHash = hashCode(code);
@@ -281,6 +334,14 @@ router.post('/oauth/token', express.urlencoded({ extended: false }), async (req,
                 family.client_id = family.client_id.toString();
                 if (family.revoked_at || family.client_id !== clientId) return null;
 
+                // A client registered with only grant_types: ['authorization_code']
+                // (or since deregistered/reconfigured after the family was
+                // created) must not be able to keep itself alive via refresh -
+                // this was never checked before, so any client could refresh
+                // regardless of its registered grant_types.
+                const client = await findClient(clientId);
+                if (!client || !client.grantTypes.includes('refresh_token')) return null;
+
                 const newRefreshToken = crypto.randomBytes(32).toString('base64url');
                 await conn.execute(
                     `INSERT INTO oauth_refresh_tokens (token_hash, family_id, expires_at)
@@ -311,6 +372,61 @@ router.post('/oauth/token', express.urlencoded({ extended: false }), async (req,
         }
 
         res.status(400).json({ error: 'unsupported_grant_type' });
+    } catch (err) {
+        next(err);
+    }
+});
+
+// --- Revocation (RFC 7009) ---
+//
+// Public clients here (token_endpoint_auth_method: 'none') have no secret to
+// authenticate a revoke call with, so client_id is required and checked
+// against the token's own owner before anything is revoked - otherwise
+// anyone who obtained a token string (e.g. from a log line) could revoke a
+// different client's session by guessing/copying it. Per RFC 7009 §2.2, an
+// invalid/unknown/mismatched token still returns 200: this endpoint never
+// reveals whether a given token exists.
+router.post('/oauth/revoke', express.urlencoded({ extended: false }), async (req, res, next) => {
+    try {
+        const { token, token_type_hint: hint, client_id: clientId } = req.body;
+        if (!token || !clientId) return res.status(400).json({ error: 'invalid_request' });
+
+        if (hint !== 'access_token') {
+            const tokenHash = crypto.createHash('sha256').update(token).digest();
+            const [rows] = await pool.execute(
+                `SELECT f.family_id, f.client_id FROM oauth_refresh_tokens rt
+                 JOIN oauth_token_families f ON f.family_id = rt.family_id
+                 WHERE rt.token_hash = ?`,
+                [tokenHash]
+            );
+            if (rows.length > 0 && rows[0].client_id.toString() === clientId) {
+                await pool.execute(
+                    "UPDATE oauth_token_families SET revoked_at = NOW(), revoked_reason = 'client_revoked' WHERE family_id = ? AND revoked_at IS NULL",
+                    [rows[0].family_id]
+                );
+                return res.status(200).end();
+            }
+            if (hint === 'refresh_token') return res.status(200).end();
+        }
+
+        // Not a (matched) refresh token - try it as an access token. These
+        // are stateless JWTs, so "revoke" means recording the jti in
+        // revoked_jti (see keys.js's verifyAccessToken) rather than deleting
+        // anything; the signature itself stays valid until it naturally
+        // expires, but requireBearerAuth will reject it from here on.
+        try {
+            const payload = decodeJwt(token);
+            if (payload.client_id === clientId && payload.jti) {
+                const expiresAt = payload.exp ? new Date(payload.exp * 1000) : new Date(Date.now() + 10 * 60 * 1000);
+                await pool.execute('INSERT INTO revoked_jti (jti, expires_at) VALUES (?, ?) ON CONFLICT (jti) DO NOTHING', [
+                    payload.jti,
+                    expiresAt,
+                ]);
+            }
+        } catch {
+            // Malformed or foreign token - RFC 7009 still says 200.
+        }
+        res.status(200).end();
     } catch (err) {
         next(err);
     }

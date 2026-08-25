@@ -28,11 +28,14 @@
                 <% }); %>
             </ul>
 
+            <!-- clientId/redirectUri/codeChallenge/scope/state/resource are NOT
+                 resubmitted as hidden fields here on purpose - POST
+                 /oauth/consent reads them back from req.session.pendingAuthRequest
+                 (set by GET /oauth/authorize) instead of trusting form input,
+                 so this form can't be tampered with to request a different
+                 scope than the one shown above. -->
             <form action="<%= formAction %>" method="POST">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <% Object.keys(hiddenFields).forEach(key => { %>
-                    <input type="hidden" name="<%= key %>" value="<%= hiddenFields[key] %>">
-                <% }); %>
                 <button type="submit">Allow</button>
             </form>
         </div>
