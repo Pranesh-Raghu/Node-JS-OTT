@@ -1,8 +1,8 @@
-const express = require('express');
-const profileController = require('../controllers/profileController');
-const { serveSpa } = require('../lib/serveSpa');
+import { Router } from 'express';
+import { serveAvatar } from '../controllers/profileController';
+import { serveSpa } from '../lib/serveSpa';
 
-const router = express.Router();
+const router = Router();
 
 // FGA-style login-redirect guard for shell routes, matching the pattern in
 // catalogRoutes.js/catalogController.requireLoginForWatchlist - preserves
@@ -20,9 +20,9 @@ router.get('/account/profile', requireLoginRedirect, serveSpa);
 // profileController.serveAvatar's own comment. Referenced directly as an
 // <img src> both by the remaining EJS pages and by client/src/components/
 // Avatar.jsx, so its URL shape can't change.
-router.get('/account/avatar/:username', profileController.serveAvatar);
+router.get('/account/avatar/:username', serveAvatar);
 
 router.get('/account/sessions', requireLoginRedirect, serveSpa);
 router.get('/account/webhooks', requireLoginRedirect, serveSpa);
 
-module.exports = router;
+export default router;

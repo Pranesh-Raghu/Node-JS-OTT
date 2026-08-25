@@ -18,20 +18,20 @@
 // before a rotation must still verify during its remaining lifetime
 // (access tokens live 10 minutes; the previous "current" key moves to
 // 'retiring', not deleted, specifically so this keeps working).
-const crypto = require('crypto');
-const { generateKeyPair, exportJWK, SignJWT, importJWK, jwtVerify, decodeProtectedHeader } = require('jose');
-const { pool } = require('../../db/pool');
+import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'crypto';
+import { generateKeyPair, exportJWK, SignJWT, importJWK, jwtVerify, decodeProtectedHeader } from 'jose';
+import { pool } from '../../db/pool';
 
 const KEY_CACHE_TTL_MS = 5 * 60 * 1000;
 const KEK_SECRET = process.env.SIGNING_KEY_ENCRYPTION_KEY || 'dev-only-signing-kek-change-me';
 
 function deriveKek() {
-    return crypto.createHash('sha256').update(KEK_SECRET).digest();
+    return createHash('sha256').update(KEK_SECRET).digest();
 }
 
 function encryptPrivateJwk(jwk) {
-    const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', deriveKek(), iv);
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', deriveKek(), iv);
     const ciphertext = Buffer.concat([cipher.update(JSON.stringify(jwk), 'utf8'), cipher.final()]);
     return {
         v: 1,
@@ -42,7 +42,7 @@ function encryptPrivateJwk(jwk) {
 }
 
 function decryptPrivateJwk(blob) {
-    const decipher = crypto.createDecipheriv('aes-256-gcm', deriveKek(), Buffer.from(blob.iv, 'base64'));
+    const decipher = createDecipheriv('aes-256-gcm', deriveKek(), Buffer.from(blob.iv, 'base64'));
     decipher.setAuthTag(Buffer.from(blob.tag, 'base64'));
     const plaintext = Buffer.concat([decipher.update(Buffer.from(blob.data, 'base64')), decipher.final()]);
     return JSON.parse(plaintext.toString('utf8'));
@@ -169,4 +169,4 @@ async function verifyAccessToken(token, { audience } = {}) {
     return payload;
 }
 
-module.exports = { getOrCreateKey, rotateSigningKey, getJwks, signAccessToken, verifyAccessToken };
+export default { getOrCreateKey, rotateSigningKey, getJwks, signAccessToken, verifyAccessToken };

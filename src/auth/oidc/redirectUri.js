@@ -6,4 +6,4 @@ function isValidRedirectUri(candidate, registered) {
     return registered.includes(candidate);
 }
 
-module.exports = { isValidRedirectUri };
+export default { isValidRedirectUri };

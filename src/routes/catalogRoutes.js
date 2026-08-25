@@ -1,9 +1,9 @@
-const express = require('express');
-const catalogController = require('../controllers/catalogController');
-const { requireFgaPermission } = require('../authz/middleware');
-const { serveSpa } = require('../lib/serveSpa');
+import { Router } from 'express';
+import { requireLoginForWatchlist } from '../controllers/catalogController';
+import { requireFgaPermission } from '../authz/middleware';
+import { serveSpa } from '../lib/serveSpa';
 
-const router = express.Router();
+const router = Router();
 
 // FGA check needs a logged-in subject to resolve; redirect to login FIRST
 // (matching the existing UX) rather than letting requireFgaPermission's
@@ -34,6 +34,6 @@ router.get(
     requireFgaPermission('can_play', (req) => `title:${req.params.id}`, { tier: 'strict' }),
     serveSpa
 );
-router.get('/watchlist', catalogController.requireLoginForWatchlist, serveSpa);
+router.get('/watchlist', requireLoginForWatchlist, serveSpa);
 
-module.exports = router;
+export default router;

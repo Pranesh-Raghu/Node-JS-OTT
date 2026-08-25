@@ -1,14 +1,14 @@
-const express = require('express');
-const authController = require('../controllers/authController');
+import { Router } from 'express';
+import { showLogin, handleLogin, showSignup, handleSignup, handleLogout, startGoogleLogin, handleGoogleCallback } from '../controllers/authController';
 
-const router = express.Router();
+const router = Router();
 
-router.get('/login', authController.showLogin);
-router.post('/login', authController.handleLogin);
-router.get('/signup', authController.showSignup);
-router.post('/signup', authController.handleSignup);
-router.get('/logout', authController.handleLogout);
-router.get('/auth/google', authController.startGoogleLogin);
-router.get('/auth/google/callback', authController.handleGoogleCallback);
+router.get('/login', showLogin);
+router.post('/login', handleLogin);
+router.get('/signup', showSignup);
+router.post('/signup', handleSignup);
+router.get('/logout', handleLogout);
+router.get('/auth/google', startGoogleLogin);
+router.get('/auth/google/callback', handleGoogleCallback);
 
-module.exports = router;
+export default router;

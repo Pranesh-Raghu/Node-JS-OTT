@@ -1,13 +1,13 @@
-const express = require('express');
-const authController = require('../controllers/authController');
-const { requireAdminLogin } = require('../middleware/requireLogin');
-const { serveSpa } = require('../lib/serveSpa');
+import { Router } from 'express';
+import { showAdminLogin, handleAdminLogin, handleAdminLogout } from '../controllers/authController';
+import { requireAdminLogin } from '../middleware/requireLogin';
+import { serveSpa } from '../lib/serveSpa';
 
-const router = express.Router();
+const router = Router();
 
-router.get('/login', authController.showAdminLogin);
-router.post('/login', authController.handleAdminLogin);
-router.get('/logout', authController.handleAdminLogout);
+router.get('/login', showAdminLogin);
+router.post('/login', handleAdminLogin);
+router.get('/logout', handleAdminLogout);
 // Migrated to React - requireAdminLogin stays on the shell route itself
 // (see the migration plan: an unauthenticated visitor must still get a
 // redirect to /admin/login, not a rendered admin UI skeleton that just
@@ -16,4 +16,4 @@ router.get('/logout', authController.handleAdminLogout);
 // (requireAdminLogin's JSON equivalent + both FGA relations) intact.
 router.get('/', requireAdminLogin, serveSpa);
 
-module.exports = router;
+export default router;
