@@ -1,6 +1,6 @@
 'use strict';
 
-const sessionDeviceService = require('../../services/sessionDeviceService');
+const sessionDeviceService = require('../../services/sessionDeviceService').default;
 const { timestampToIso } = require('../../lib/dates');
 
 async function listSessions(req, res, next) {

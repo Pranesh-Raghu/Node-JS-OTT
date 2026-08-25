@@ -1,6 +1,6 @@
 'use strict';
 
-const watchlistService = require('../../services/watchlistService');
+const watchlistService = require('../../services/watchlistService').default;
 
 async function list(req, res, next) {
     try {

@@ -1,6 +1,6 @@
 'use strict';
 
-const authService = require('../../services/authService');
+const authService = require('../../services/authService').default;
 
 // No GET /api/account/profile - GET /api/session (src/controllers/api/
 // sessionController.js) already carries user/email/avatarUrl/avatarInitial/

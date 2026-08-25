@@ -1,7 +1,7 @@
 'use strict';
 
-const watchlistRepo = require('../repositories/watchlistRepo');
-const { getOrCreateAccountIdForUsername, getDefaultProfileIdForAccount } = require('../lib/accountLookup');
+import { listByProfile, add, remove, addMany } from '../repositories/watchlistRepo';
+import { getOrCreateAccountIdForUsername, getDefaultProfileIdForAccount } from '../lib/accountLookup';
 
 // Caps how many ids a single import request can carry - this is a one-time
 // client-driven backfill from localStorage (see client/src/lib/
@@ -18,20 +18,20 @@ async function resolveProfileId(username) {
 async function listForUser(username) {
     const profileId = await resolveProfileId(username);
     if (!profileId) return [];
-    return watchlistRepo.listByProfile(profileId);
+    return listByProfile(profileId);
 }
 
 async function addForUser(username, titleId) {
     const profileId = await resolveProfileId(username);
     if (!profileId) return { ok: false };
-    const added = await watchlistRepo.add(profileId, titleId);
+    const added = await add(profileId, titleId);
     return { ok: true, added };
 }
 
 async function removeForUser(username, titleId) {
     const profileId = await resolveProfileId(username);
     if (!profileId) return { ok: false };
-    const removed = await watchlistRepo.remove(profileId, titleId);
+    const removed = await remove(profileId, titleId);
     return { ok: removed };
 }
 
@@ -46,8 +46,8 @@ async function importForUser(username, titleIds) {
         .filter((id) => /^\d+$/.test(id))
         .slice(0, MAX_IMPORT_IDS);
     if (numericIds.length === 0) return { imported: 0 };
-    const imported = await watchlistRepo.addMany(profileId, numericIds);
+    const imported = await addMany(profileId, numericIds);
     return { imported };
 }
 
-module.exports = { listForUser, addForUser, removeForUser, importForUser };
+export default { listForUser, addForUser, removeForUser, importForUser };

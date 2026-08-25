@@ -1,4 +1,4 @@
-const authService = require('../services/authService');
+const authService = require('../services/authService').default;
 const { safeRedirect } = require('../lib/safeRedirect');
 const sessionDeviceRepo = require('../repositories/sessionDeviceRepo');
 const logger = require('../logger');

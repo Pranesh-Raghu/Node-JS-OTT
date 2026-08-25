@@ -1,12 +1,12 @@
-const config = require('./config');
-const logger = require('./logger');
-const { createApp } = require('./app');
-const { pool } = require('./db/pool');
-const { deliverPendingWebhooks } = require('./webhooks/deliver');
+import { PORT } from './config';
+import { info, error, warn } from './logger';
+import { createApp } from './app';
+import { pool } from './db/pool';
+import { deliverPendingWebhooks } from './webhooks/deliver';
 
 const app = createApp();
-const server = app.listen(config.PORT, () => {
-    logger.info(`Server listening on http://localhost:${config.PORT}`);
+const server = app.listen(PORT, () => {
+    info(`Server listening on http://localhost:${PORT}`);
 });
 
 server.keepAliveTimeout = 65_000;
@@ -17,7 +17,7 @@ server.headersTimeout = 66_000;
 // logic.
 const webhookDeliveryInterval = setInterval(() => {
     deliverPendingWebhooks().catch((err) => {
-        logger.error({ err }, 'webhook delivery sweep failed');
+        error({ err }, 'webhook delivery sweep failed');
     });
 }, 30_000);
 webhookDeliveryInterval.unref();
@@ -27,23 +27,23 @@ let shuttingDown = false;
 async function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
-    logger.info(`Received ${signal}, shutting down gracefully`);
+    info(`Received ${signal}, shutting down gracefully`);
     clearInterval(webhookDeliveryInterval);
 
     server.close(async (err) => {
         if (err) {
-            logger.error({ err }, 'Error while closing HTTP server');
+            error({ err }, 'Error while closing HTTP server');
         }
         try {
             await pool.end();
         } catch (poolErr) {
-            logger.error({ err: poolErr }, 'Error while closing DB pool');
+            error({ err: poolErr }, 'Error while closing DB pool');
         }
         process.exit(err ? 1 : 0);
     });
 
     setTimeout(() => {
-        logger.warn('Forcing shutdown after timeout');
+        warn('Forcing shutdown after timeout');
         process.exit(1);
     }, 10_000).unref();
 }
@@ -51,9 +51,9 @@ async function shutdown(signal) {
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('unhandledRejection', (err) => {
-    logger.error({ err }, 'Unhandled promise rejection');
+    error({ err }, 'Unhandled promise rejection');
 });
 process.on('uncaughtException', (err) => {
-    logger.error({ err }, 'Uncaught exception');
+    error({ err }, 'Uncaught exception');
     process.exit(1);
 });

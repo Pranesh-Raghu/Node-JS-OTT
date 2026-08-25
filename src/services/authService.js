@@ -1,21 +1,21 @@
-const bcrypt = require('bcrypt');
-const userRepo = require('../repositories/userRepo');
-const adminRepo = require('../repositories/adminRepo');
+import { hashSync, compare, hash } from 'bcrypt';
+import { findByUsernameOrEmail, findByUsername, findByEmail, create, findByGoogleSub, syncGoogleAvatar, linkGoogleSub, createGoogleUser, setUploadedAvatarImage, clearAvatar as _clearAvatar } from '../repositories/userRepo';
+import { findByUsername as _findByUsername } from '../repositories/adminRepo';
 
 const SALT_ROUNDS = 10;
 // Fixed dummy hash so "unknown user" / "federated-only account, no
 // password" / "wrong password" all cost the same time — otherwise a NULL
 // `password` short-circuit would respond measurably faster and leak which
 // accounts are Google-only.
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', SALT_ROUNDS);
+const DUMMY_HASH = hashSync('not-a-real-password', SALT_ROUNDS);
 
 async function verifyUserLogin(identifier, password) {
-    const user = await userRepo.findByUsernameOrEmail(identifier);
+    const user = await findByUsernameOrEmail(identifier);
     // Federated-only accounts (Google sign-in) have password = NULL and can
     // never succeed via this path — but still run a compare against the
     // dummy hash for timing parity with the "wrong password" case.
     const hashToCompare = user?.password || DUMMY_HASH;
-    const isMatch = await bcrypt.compare(password, hashToCompare);
+    const isMatch = await compare(password, hashToCompare);
     return user && user.password && isMatch ? user : null;
 }
 
@@ -30,7 +30,7 @@ async function generateUsernameFromEmail(email) {
     let candidate = base;
     let suffix = 1;
     // eslint-disable-next-line no-await-in-loop
-    while (await userRepo.findByUsername(candidate)) {
+    while (await findByUsername(candidate)) {
         suffix += 1;
         candidate = `${base}${suffix}`;
     }
@@ -48,15 +48,15 @@ async function signupUser(rawEmail, password) {
     // "User@x.com" and "user@x.com" would both pass the findByEmail check
     // below and create two accounts for the same real address.
     const email = rawEmail.trim().toLowerCase();
-    const existing = await userRepo.findByEmail(email);
+    const existing = await findByEmail(email);
     if (existing) {
         return { ok: false, error: 'An account with that email already exists' };
     }
 
     const username = await generateUsernameFromEmail(email);
-    const hashed = await bcrypt.hash(password, SALT_ROUNDS);
+    const hashed = await hash(password, SALT_ROUNDS);
     try {
-        await userRepo.create(username, hashed, email);
+        await create(username, hashed, email);
     } catch (err) {
         // DB-level unique constraint as the race-condition safety net behind
         // the findByEmail check above (two concurrent signups for the same
@@ -76,9 +76,9 @@ async function signupUser(rawEmail, password) {
 // "wrong password" cost the same time and an attacker can't use response
 // latency to enumerate valid admin usernames.
 async function verifyAdminLogin(username, password) {
-    const admin = await adminRepo.findByUsername(username);
+    const admin = await _findByUsername(username);
     const hashToCompare = admin?.password || DUMMY_HASH;
-    const isMatch = await bcrypt.compare(password, hashToCompare);
+    const isMatch = await compare(password, hashToCompare);
     return admin && isMatch ? admin : null;
 }
 
@@ -90,26 +90,26 @@ async function verifyAdminLogin(username, password) {
 // account if neither matches.
 async function findOrCreateGoogleUser({ sub, email: rawEmail, emailVerified, picture }) {
     const email = rawEmail ? rawEmail.trim().toLowerCase() : rawEmail;
-    const bySub = await userRepo.findByGoogleSub(sub);
+    const bySub = await findByGoogleSub(sub);
     if (bySub) {
         if (!bySub.avatar_url && picture) {
-            await userRepo.syncGoogleAvatar(bySub.id, picture);
-            return userRepo.findByGoogleSub(sub);
+            await syncGoogleAvatar(bySub.id, picture);
+            return findByGoogleSub(sub);
         }
         return bySub;
     }
 
     if (emailVerified) {
-        const byEmail = await userRepo.findByEmail(email);
+        const byEmail = await findByEmail(email);
         if (byEmail) {
-            await userRepo.linkGoogleSub(byEmail.id, sub, picture);
-            return userRepo.findByGoogleSub(sub);
+            await linkGoogleSub(byEmail.id, sub, picture);
+            return findByGoogleSub(sub);
         }
     }
 
     const username = await generateUsernameFromEmail(email);
-    await userRepo.createGoogleUser(username, email, sub, picture);
-    return userRepo.findByGoogleSub(sub);
+    await createGoogleUser(username, email, sub, picture);
+    return findByGoogleSub(sub);
 }
 
 // Stores an uploaded avatar's bytes directly in the database and points
@@ -119,16 +119,16 @@ async function findOrCreateGoogleUser({ sub, email: rawEmail, emailVerified, pic
 // cached copy of the previous image from the same URL.
 async function setUploadedAvatar(username, buffer, mime) {
     const avatarUrl = `/account/avatar/${encodeURIComponent(username)}?v=${Date.now()}`;
-    await userRepo.setUploadedAvatarImage(username, buffer, mime, avatarUrl);
+    await setUploadedAvatarImage(username, buffer, mime, avatarUrl);
     return { ok: true, avatarUrl };
 }
 
 async function clearAvatar(username) {
-    await userRepo.clearAvatar(username);
+    await _clearAvatar(username);
     return { ok: true, avatarUrl: null };
 }
 
-module.exports = {
+export default {
     verifyUserLogin,
     signupUser,
     verifyAdminLogin,

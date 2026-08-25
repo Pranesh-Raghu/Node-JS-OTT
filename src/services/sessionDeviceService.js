@@ -1,13 +1,13 @@
 'use strict';
 
-const sessionDeviceRepo = require('../repositories/sessionDeviceRepo');
-const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup');
+import { listByAccount, findBySessionId, revokeSession, revokeAllForAccount } from '../repositories/sessionDeviceRepo';
+import { getOrCreateAccountIdForUsername } from '../lib/accountLookup';
 
 async function listSessionsForUser(username, currentSessionId) {
     const accountId = await getOrCreateAccountIdForUsername(username);
     if (!accountId) return [];
 
-    const rows = await sessionDeviceRepo.listByAccount(accountId);
+    const rows = await listByAccount(accountId);
     return rows.map((row) => ({
         sessionId: row.session_id,
         label: row.label || 'Unknown device',
@@ -23,19 +23,19 @@ async function revokeOne(username, sessionId) {
     const accountId = await getOrCreateAccountIdForUsername(username);
     if (!accountId) return { ok: false, error: 'not_found' };
 
-    const device = await sessionDeviceRepo.findBySessionId(sessionId);
+    const device = await findBySessionId(sessionId);
     if (!device || Number(device.account_id) !== Number(accountId)) {
         return { ok: false, error: 'not_found' };
     }
 
-    await sessionDeviceRepo.revokeSession(sessionId);
+    await revokeSession(sessionId);
     return { ok: true };
 }
 
 async function revokeAll(username) {
     const accountId = await getOrCreateAccountIdForUsername(username);
     if (!accountId) return [];
-    return sessionDeviceRepo.revokeAllForAccount(accountId);
+    return revokeAllForAccount(accountId);
 }
 
-module.exports = { listSessionsForUser, revokeOne, revokeAll };
+export default { listSessionsForUser, revokeOne, revokeAll };

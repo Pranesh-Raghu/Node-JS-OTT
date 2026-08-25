@@ -1,7 +1,7 @@
 'use strict';
 
 const { avatarInitial, avatarColor, gravatarUrl } = require('../../lib/avatar');
-const sessionDeviceService = require('../../services/sessionDeviceService');
+const sessionDeviceService = require('../../services/sessionDeviceService').default;
 
 // Always 200, even for an anonymous visitor (user: null) - the SPA needs
 // the CSRF token and theme regardless of login state, and this avoids
