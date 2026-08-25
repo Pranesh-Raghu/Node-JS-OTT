@@ -9,7 +9,7 @@
 // MySQL's index key length limits) has no Postgres equivalent, and none is
 // needed - Postgres btree indexes handle these column sizes directly, so
 // the primary keys below just use the full column.
-exports.up = async function up(knex) {
+export async function up(knex) {
     await knex.raw(`
         CREATE TABLE oauth_clients (
           client_id      BYTEA NOT NULL PRIMARY KEY,
@@ -112,9 +112,9 @@ exports.up = async function up(knex) {
           PRIMARY KEY (account_id, client_id)
         );
     `);
-};
+}
 
-exports.down = async function down(knex) {
+export async function down(knex) {
     await knex.raw('DROP TABLE IF EXISTS oauth_consents');
     await knex.raw('DROP TABLE IF EXISTS api_keys');
     await knex.raw('DROP TABLE IF EXISTS signing_keys');
@@ -123,4 +123,4 @@ exports.down = async function down(knex) {
     await knex.raw('DROP TABLE IF EXISTS oauth_token_families');
     await knex.raw('DROP TABLE IF EXISTS oauth_authorization_codes');
     await knex.raw('DROP TABLE IF EXISTS oauth_clients');
-};
+}

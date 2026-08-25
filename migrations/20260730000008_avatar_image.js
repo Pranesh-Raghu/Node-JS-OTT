@@ -7,7 +7,7 @@
 //
 // No-op for a freshly created Postgres database - migration 0001 already
 // creates `users` with avatar_image/avatar_mime.
-exports.up = async function up(knex) {
+export async function up(knex) {
     const hasColumn = async (table, column) => {
         const { rows } = await knex.raw(
             `SELECT COUNT(*) AS cnt FROM information_schema.columns
@@ -23,9 +23,9 @@ exports.up = async function up(knex) {
     if (!(await hasColumn('users', 'avatar_mime'))) {
         await knex.raw('ALTER TABLE users ADD COLUMN avatar_mime VARCHAR(50) NULL');
     }
-};
+}
 
-exports.down = async function down(knex) {
+export async function down(knex) {
     await knex.raw('ALTER TABLE users DROP COLUMN IF EXISTS avatar_mime');
     await knex.raw('ALTER TABLE users DROP COLUMN IF EXISTS avatar_image');
-};
+}

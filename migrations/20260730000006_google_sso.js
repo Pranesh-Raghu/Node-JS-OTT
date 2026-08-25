@@ -6,7 +6,7 @@
 // already creates `users` with google_sub and a nullable password) - the
 // guard below is what makes that safe, rather than erroring on a duplicate
 // column/constraint.
-exports.up = async function up(knex) {
+export async function up(knex) {
     const hasColumn = async (table, column) => {
         const { rows } = await knex.raw(
             `SELECT COUNT(*) AS cnt FROM information_schema.columns
@@ -21,10 +21,10 @@ exports.up = async function up(knex) {
         await knex.raw('ALTER TABLE users ADD COLUMN google_sub VARCHAR(255) NULL');
         await knex.raw('ALTER TABLE users ADD CONSTRAINT uq_users_google_sub UNIQUE (google_sub)');
     }
-};
+}
 
-exports.down = async function down(knex) {
+export async function down(knex) {
     await knex.raw('ALTER TABLE users DROP CONSTRAINT IF EXISTS uq_users_google_sub');
     await knex.raw('ALTER TABLE users DROP COLUMN IF EXISTS google_sub');
     await knex.raw('ALTER TABLE users ALTER COLUMN password SET NOT NULL');
-};
+}

@@ -6,7 +6,7 @@
 // (there's no guarantee against the session store's own row-creation timing,
 // so a FK could deadlock/fail on legitimate writes) - it's just indexed on
 // session_id and cleaned up explicitly wherever a session is revoked.
-exports.up = async function up(knex) {
+export async function up(knex) {
     // A dedicated function rather than reusing migration 0001's
     // set_updated_at() - this table's auto-touched column is named
     // last_seen_at, not updated_at.
@@ -74,11 +74,11 @@ exports.up = async function up(knex) {
         CREATE INDEX ix_webhook_deliveries_poll ON webhook_deliveries (status, next_attempt_at);
         CREATE INDEX ix_webhook_deliveries_endpoint ON webhook_deliveries (endpoint_id);
     `);
-};
+}
 
-exports.down = async function down(knex) {
+export async function down(knex) {
     await knex.raw('DROP TABLE IF EXISTS webhook_deliveries;');
     await knex.raw('DROP TABLE IF EXISTS webhook_endpoints;');
     await knex.raw('DROP TABLE IF EXISTS session_devices;');
     await knex.raw('DROP FUNCTION IF EXISTS set_last_seen_at;');
-};
+}

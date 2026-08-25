@@ -6,7 +6,7 @@
 // alongside the rating (not just the number) so a future re-run can look
 // titles up by IMDB id directly instead of by title+year, which is exact
 // where a title+year match can be ambiguous.
-exports.up = async function up(knex) {
+export async function up(knex) {
     await knex.raw(`
         ALTER TABLE titles
         ADD COLUMN imdb_id VARCHAR(15) NULL,
@@ -18,9 +18,9 @@ exports.up = async function up(knex) {
     await knex.raw(`
         CREATE INDEX ix_titles_imdb_rating ON titles (imdb_rating DESC) WHERE imdb_rating IS NOT NULL;
     `);
-};
+}
 
-exports.down = async function down(knex) {
+export async function down(knex) {
     await knex.raw('DROP INDEX IF EXISTS ix_titles_imdb_rating');
     await knex.raw('ALTER TABLE titles DROP COLUMN IF EXISTS imdb_rating, DROP COLUMN IF EXISTS imdb_id');
-};
+}

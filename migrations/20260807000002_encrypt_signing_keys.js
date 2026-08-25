@@ -4,17 +4,17 @@
 // getOrCreateKey()/rotateSigningKey() now do for every new key. Idempotent
 // - an already-wrapped row is a JSON object with a `v` version field the
 // plain JWK shape never has, so a re-run skips it.
-const crypto = require('crypto');
+import { createHash, randomBytes, createCipheriv } from 'crypto';
 
 const KEK_SECRET = process.env.SIGNING_KEY_ENCRYPTION_KEY || 'dev-only-signing-kek-change-me';
 
 function deriveKek() {
-    return crypto.createHash('sha256').update(KEK_SECRET).digest();
+    return createHash('sha256').update(KEK_SECRET).digest();
 }
 
 function encryptPrivateJwk(jwk) {
-    const iv = crypto.randomBytes(12);
-    const cipher = crypto.createCipheriv('aes-256-gcm', deriveKek(), iv);
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', deriveKek(), iv);
     const ciphertext = Buffer.concat([cipher.update(JSON.stringify(jwk), 'utf8'), cipher.final()]);
     return {
         v: 1,
@@ -24,7 +24,7 @@ function encryptPrivateJwk(jwk) {
     };
 }
 
-exports.up = async function up(knex) {
+export async function up(knex) {
     const { rows } = await knex.raw('SELECT kid, private_jwk FROM signing_keys');
     for (const row of rows) {
         if (row.private_jwk && row.private_jwk.v === 1) continue; // already wrapped
@@ -32,11 +32,11 @@ exports.up = async function up(knex) {
         // eslint-disable-next-line no-await-in-loop -- one-time backfill, tiny table
         await knex.raw('UPDATE signing_keys SET private_jwk = ? WHERE kid = ?', [JSON.stringify(wrapped), row.kid]);
     }
-};
+}
 
-exports.down = async function down() {
+export async function down() {
     // Not reversible without the same KEK used at encryption time, and
     // reverting to plaintext-at-rest is strictly worse than leaving this
     // migration applied - no down path.
     throw new Error('20260807000002_encrypt_signing_keys is not reversible');
-};
+}
