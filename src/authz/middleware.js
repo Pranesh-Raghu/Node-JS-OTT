@@ -1,5 +1,5 @@
 const { can } = require('./fga').default;
-const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup').default;
+const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup');
 const { pool } = require('../db/pool').default;
 
 // Resolves req.session.user -> the FGA subject string "user:<account_id>".

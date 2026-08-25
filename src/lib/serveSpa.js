@@ -4,14 +4,14 @@
 // buys nothing in production - `require`'d fresh in development so
 // `vite build` output picked up during `node --watch` doesn't need a
 // process restart.
-const fs = require('fs');
-const path = require('path');
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
-const SHELL_PATH = path.join(__dirname, '..', '..', 'public', 'app', 'index.html');
+const SHELL_PATH = join(__dirname, '..', '..', 'public', 'app', 'index.html');
 
 function readShell() {
     try {
-        return fs.readFileSync(SHELL_PATH, 'utf8');
+        return readFileSync(SHELL_PATH, 'utf8');
     } catch (err) {
         // Fail loudly at the point of use rather than 500ing per request -
         // a missing build looks identical to "the process didn't run
@@ -44,4 +44,4 @@ function serveSpa(req, res) {
     res.type('html').send(shellFor(res.locals.theme));
 }
 
-module.exports = { serveSpa };
+export default { serveSpa };

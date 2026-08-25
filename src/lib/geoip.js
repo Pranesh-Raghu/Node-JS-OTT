@@ -42,4 +42,4 @@ async function lookupLocationLabel(ip) {
     }
 }
 
-module.exports = { lookupLocationLabel };
+export default { lookupLocationLabel };

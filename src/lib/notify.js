@@ -1,5 +1,5 @@
-const config = require('../config');
-const logger = require('../logger');
+import config from '../config';
+import { debug, warn } from '../logger';
 
 const EMAILJS_ENDPOINT = 'https://api.emailjs.com/api/v1.0/email/send';
 
@@ -20,7 +20,7 @@ async function notifySignInEvent({ event, email, username }) {
     const { EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY, NOTIFY_EMAIL } = config;
 
     if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
-        logger.debug('EmailJS not configured - skipping sign-in/sign-up notification');
+        debug('EmailJS not configured - skipping sign-in/sign-up notification');
         return;
     }
 
@@ -61,11 +61,11 @@ async function notifySignInEvent({ event, email, username }) {
         });
         if (!res.ok) {
             const body = await res.text().catch(() => '');
-            logger.warn({ status: res.status, body, event }, 'EmailJS notification failed');
+            warn({ status: res.status, body, event }, 'EmailJS notification failed');
         }
     } catch (err) {
-        logger.warn({ err, event }, 'EmailJS notification request failed');
+        warn({ err, event }, 'EmailJS notification request failed');
     }
 }
 
-module.exports = { notifySignInEvent };
+export default { notifySignInEvent };
