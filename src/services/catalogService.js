@@ -1,5 +1,5 @@
 const titleRepo = require('../repositories/titleRepo');
-const { createTtlCache } = require('../lib/ttlCache');
+const { createTtlCache } = require('../lib/ttlCache').default;
 
 // Was duplicated as a controller-local constant in both the EJS
 // catalogController.home and the JSON API's catalogPage below - moved here

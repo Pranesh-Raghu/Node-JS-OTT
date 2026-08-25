@@ -24,4 +24,4 @@ function guessDeviceLabel(userAgent) {
     return `${browser} on ${os}`;
 }
 
-module.exports = { guessDeviceLabel };
+export default { guessDeviceLabel };

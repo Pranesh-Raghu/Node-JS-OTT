@@ -13,4 +13,4 @@ function setThemeCookie(res, theme) {
     return value;
 }
 
-module.exports = { setThemeCookie };
+export default { setThemeCookie };

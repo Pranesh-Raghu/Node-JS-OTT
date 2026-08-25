@@ -42,4 +42,4 @@ function createTtlCache({ ttlMs, maxEntries = 5000 }) {
     return { get, set, del, clear };
 }
 
-module.exports = { createTtlCache };
+export default { createTtlCache };

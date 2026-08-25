@@ -17,7 +17,7 @@ const { ulid } = require('ulid');
 const { pool, withTransaction } = require('../db/pool').default;
 const { writeTuples } = require('../authz/fga').default;
 const logger = require('../logger');
-const { createTtlCache } = require('./ttlCache');
+const { createTtlCache } = require('./ttlCache').default;
 
 // Performance: this resolution used to run on essentially every
 // authenticated request (GET /api/session alone triggers it, and that's

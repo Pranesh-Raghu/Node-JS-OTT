@@ -22,4 +22,4 @@ function uniqueSlug(text, seen) {
     return candidate;
 }
 
-module.exports = { slugify, uniqueSlug };
+export default { slugify, uniqueSlug };

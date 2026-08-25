@@ -135,7 +135,7 @@ async function upsertPerson(conn, name) {
     if (existing.length > 0) return existing[0].id;
 
     const { ulid } = require('ulid');
-    const { uniqueSlug } = require('../lib/slug');
+    const { uniqueSlug } = require('../lib/slug').default;
     const [slugRows] = await conn.execute('SELECT slug FROM people');
     const seen = new Set(slugRows.map((r) => r.slug));
     const slug = uniqueSlug(trimmed, seen);
@@ -149,7 +149,7 @@ async function upsertPerson(conn, name) {
 
 async function createTitle({ title, releaseDate, poster, cast, crew }) {
     const { ulid } = require('ulid');
-    const { uniqueSlug } = require('../lib/slug');
+    const { uniqueSlug } = require('../lib/slug').default;
     const { parseReleaseDate } = require('../lib/dates');
     const webhookRepo = require('./webhookRepo');
 

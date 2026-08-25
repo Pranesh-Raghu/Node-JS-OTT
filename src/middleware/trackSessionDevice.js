@@ -14,7 +14,7 @@
 const { pool } = require('../db/pool').default;
 const logger = require('../logger');
 const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup');
-const { guessDeviceLabel } = require('../lib/uaLabel');
+const { guessDeviceLabel } = require('../lib/uaLabel').default;
 const { lookupLocationLabel } = require('../lib/geoip').default;
 
 function trackSessionDevice(req, res, next) {

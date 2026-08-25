@@ -1,5 +1,5 @@
 const express = require('express');
-const { setThemeCookie } = require('../lib/theme');
+const { setThemeCookie } = require('../lib/theme').default;
 
 const router = express.Router();
 
