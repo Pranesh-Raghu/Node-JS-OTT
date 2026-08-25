@@ -1,6 +1,6 @@
 // MySQL-backed catalog repository, replacing the data.json-backed
 // catalogRepo.js as the app's single source of truth for movies/videos.
-const { pool, withTransaction } = require('../db/pool');
+const { pool, withTransaction } = require('../db/pool').default;
 
 async function countPublished() {
     const [rows] = await pool.execute(

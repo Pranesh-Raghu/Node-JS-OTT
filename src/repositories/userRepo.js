@@ -1,4 +1,4 @@
-const { pool } = require('../db/pool');
+const { pool } = require('../db/pool').default;
 
 // Deliberately excludes avatar_image (a LONGBLOB that can be several MiB) -
 // every login/session lookup goes through these functions, and dragging the

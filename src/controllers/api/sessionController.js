@@ -1,6 +1,6 @@
 'use strict';
 
-const { avatarInitial, avatarColor, gravatarUrl } = require('../../lib/avatar');
+const { avatarInitial, avatarColor, gravatarUrl } = require('../../lib/avatar').default;
 const sessionDeviceService = require('../../services/sessionDeviceService').default;
 
 // Always 200, even for an anonymous visitor (user: null) - the SPA needs

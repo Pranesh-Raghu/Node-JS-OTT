@@ -1,5 +1,5 @@
-const { Pool, types } = require('pg');
-const config = require('../config');
+import { Pool, types } from 'pg';
+import { DATABASE_URL, NODE_ENV } from '../config';
 
 // pg's default type parser turns DATE (OID 1082) and TIMESTAMP columns into
 // JS Date objects in the server's local timezone, which can shift a stored
@@ -11,8 +11,8 @@ types.setTypeParser(1082, (val) => val); // date
 types.setTypeParser(1114, (val) => val); // timestamp without time zone
 
 const pool = new Pool({
-    connectionString: config.DATABASE_URL,
-    ssl: config.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+    connectionString: DATABASE_URL,
+    ssl: NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
 });
 
 function toPositionalPlaceholders(sql) {
@@ -75,7 +75,7 @@ async function ping() {
     return rows[0].ok === 1;
 }
 
-module.exports = {
+export default {
     pool: wrappedPool,
     withTransaction,
     ping,

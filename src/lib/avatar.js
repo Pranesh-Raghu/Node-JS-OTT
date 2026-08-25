@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+import { createHash } from 'crypto';
 
 // Deterministic color + initial letter for a username-based avatar, so the
 // same user always gets the same color without storing one.
@@ -26,7 +26,7 @@ function avatarColor(username) {
 function gravatarUrl(email, size = 200) {
     if (!email) return null;
     const normalized = email.trim().toLowerCase();
-    const hash = crypto.createHash('md5').update(normalized).digest('hex');
+    const hash = createHash('md5').update(normalized).digest('hex');
     // d=404 makes Gravatar return an actual 404 when the user has no
     // registered image, so the client can detect "no picture" and fall
     // back to the initial-letter avatar instead of showing Gravatar's
@@ -34,4 +34,4 @@ function gravatarUrl(email, size = 200) {
     return `https://www.gravatar.com/avatar/${hash}?d=404&s=${size}`;
 }
 
-module.exports = { avatarInitial, avatarColor, gravatarUrl };
+export default { avatarInitial, avatarColor, gravatarUrl };

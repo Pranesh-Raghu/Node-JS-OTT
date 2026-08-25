@@ -1,6 +1,6 @@
 'use strict';
 
-const { pool, withTransaction } = require('../db/pool');
+const { pool, withTransaction } = require('../db/pool').default;
 
 async function listByAccount(accountId) {
     const [rows] = await pool.execute(

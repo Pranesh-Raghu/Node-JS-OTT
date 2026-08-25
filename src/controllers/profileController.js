@@ -1,6 +1,6 @@
 'use strict';
 
-const userRepo = require('../repositories/userRepo');
+import { getAvatarImage } from '../repositories/userRepo';
 
 // showProfile/updateProfile were retired when /account/profile moved to
 // React (see src/controllers/api/profileController.js for the avatar
@@ -12,7 +12,7 @@ const userRepo = require('../repositories/userRepo');
 // which row's bytes to stream, never anything more privileged than that.
 async function serveAvatar(req, res, next) {
     try {
-        const row = await userRepo.getAvatarImage(req.params.username);
+        const row = await getAvatarImage(req.params.username);
         if (!row || !row.avatar_image) return res.status(404).end();
         res.set('Content-Type', row.avatar_mime || 'application/octet-stream');
         res.set('Cache-Control', 'private, max-age=3600');
@@ -22,4 +22,4 @@ async function serveAvatar(req, res, next) {
     }
 }
 
-module.exports = { serveAvatar };
+export default { serveAvatar };

@@ -11,9 +11,9 @@
 // something the response should wait on or fail because of.
 'use strict';
 
-const { pool } = require('../db/pool');
+const { pool } = require('../db/pool').default;
 const logger = require('../logger');
-const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup');
+const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup').default;
 const { guessDeviceLabel } = require('../lib/uaLabel');
 const { lookupLocationLabel } = require('../lib/geoip');
 

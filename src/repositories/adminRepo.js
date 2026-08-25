@@ -1,4 +1,4 @@
-const { pool } = require('../db/pool');
+const { pool } = require('../db/pool').default;
 
 async function findByUsername(username) {
     const [rows] = await pool.execute('SELECT * FROM admins WHERE username = ?', [username]);

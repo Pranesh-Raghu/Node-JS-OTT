@@ -4,7 +4,7 @@
 
 const http = require('http');
 const https = require('https');
-const { pool } = require('../db/pool');
+const { pool } = require('../db/pool').default;
 const logger = require('../logger');
 const { buildSignatureHeader } = require('./sign');
 const { resolveDeliveryAddress } = require('./urlSafety');

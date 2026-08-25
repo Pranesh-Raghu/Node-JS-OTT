@@ -1,6 +1,6 @@
 'use strict';
 
-const { pool } = require('../db/pool');
+const { pool } = require('../db/pool').default;
 
 // watchlist_items already existed in the schema (migration 0001, the
 // Phase 3 rewrite) but was never wired up to any repo/service/controller -

@@ -1,9 +1,9 @@
-const authService = require('../services/authService').default;
-const { safeRedirect } = require('../lib/safeRedirect');
-const sessionDeviceRepo = require('../repositories/sessionDeviceRepo');
-const logger = require('../logger');
-const googleAuth = require('../auth/google').default;
-const { notifySignInEvent } = require('../lib/notify');
+import authService from '../services/authService';
+import { safeRedirect } from '../lib/safeRedirect';
+import { deleteBySessionId } from '../repositories/sessionDeviceRepo';
+import { warn } from '../logger';
+import googleAuth from '../auth/google';
+import { notifySignInEvent } from '../lib/notify';
 
 function regenerateSession(req) {
     // Bug fix: express-session's regenerate() destroys the old session and
@@ -86,8 +86,8 @@ async function handleLogout(req, res, next) {
     // so req.session.destroy() below won't clean this row up on its own --
     // do it explicitly rather than leaving an orphan.
     const sessionId = req.sessionID;
-    sessionDeviceRepo.deleteBySessionId(sessionId).catch((err) => {
-        logger.warn({ err }, 'failed to clean up session_devices row on logout');
+    deleteBySessionId(sessionId).catch((err) => {
+        warn({ err }, 'failed to clean up session_devices row on logout');
     });
 
     req.session.destroy((err) => {
@@ -160,7 +160,7 @@ async function handleGoogleCallback(req, res, next) {
     }
 }
 
-module.exports = {
+export default {
     showLogin,
     handleLogin,
     showSignup,

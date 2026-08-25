@@ -1,5 +1,5 @@
-const catalogService = require('../services/catalogService');
-const { safeRedirect } = require('../lib/safeRedirect');
+import { searchMovies as _searchMovies } from '../services/catalogService';
+import { safeRedirect } from '../lib/safeRedirect';
 
 // home/movieDetails/videoPlayer were retired when '/', '/movie/:id', and
 // '/video/:id' moved to React (see src/controllers/api/catalogController.js
@@ -8,7 +8,7 @@ const { safeRedirect } = require('../lib/safeRedirect');
 
 async function searchMovies(req, res, next) {
     try {
-        const movies = await catalogService.searchMovies(req.query.q);
+        const movies = await _searchMovies(req.query.q);
         res.json({ movies });
     } catch (err) {
         next(err);
@@ -26,4 +26,4 @@ function requireLoginForWatchlist(req, res, next) {
     next();
 }
 
-module.exports = { requireLoginForWatchlist, searchMovies };
+export default { requireLoginForWatchlist, searchMovies };

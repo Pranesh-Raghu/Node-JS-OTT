@@ -2,7 +2,7 @@
 
 const crypto = require('crypto');
 const { ulid } = require('ulid');
-const { pool } = require('../db/pool');
+const { pool } = require('../db/pool').default;
 
 async function createEndpoint({ accountId, url, eventTypes }) {
     const secret = crypto.randomBytes(32);

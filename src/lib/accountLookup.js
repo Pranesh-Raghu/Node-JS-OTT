@@ -14,7 +14,7 @@
 'use strict';
 
 const { ulid } = require('ulid');
-const { pool, withTransaction } = require('../db/pool');
+const { pool, withTransaction } = require('../db/pool').default;
 const { writeTuples } = require('../authz/fga').default;
 const logger = require('../logger');
 const { createTtlCache } = require('./ttlCache');

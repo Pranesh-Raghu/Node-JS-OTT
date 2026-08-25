@@ -7,7 +7,7 @@ const pinoHttp = require('pino-http');
 
 const config = require('./config');
 const logger = require('./logger');
-const { rawPool } = require('./db/pool');
+const { rawPool } = require('./db/pool').default;
 const authRoutes = require('./routes/authRoutes').default;
 const catalogRoutes = require('./routes/catalogRoutes').default;
 const adminRoutes = require('./routes/adminRoutes').default;
@@ -20,7 +20,7 @@ const { globalLimiter, authLimiter, oauthLimiter, oauthRegisterLimiter } = requi
 const { trackSessionDevice } = require('./middleware/trackSessionDevice');
 const { attachViewHelpers } = require('./middleware/locals');
 const { avatarUploadMiddleware } = require('./middleware/avatarUpload');
-const oauthRoutes = require('./auth/oidc/routes').default;
+const oauthRoutes = require('./auth/oidc/routes');
 const mcpRouter = require('./mcp/server');
 const themeRoutes = require('./routes/themeRoutes');
 

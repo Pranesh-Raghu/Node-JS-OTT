@@ -1,6 +1,6 @@
 const { can } = require('./fga').default;
-const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup');
-const { pool } = require('../db/pool');
+const { getOrCreateAccountIdForUsername } = require('../lib/accountLookup').default;
+const { pool } = require('../db/pool').default;
 
 // Resolves req.session.user -> the FGA subject string "user:<account_id>".
 // Returns null for anonymous requests (callers decide what null means for
