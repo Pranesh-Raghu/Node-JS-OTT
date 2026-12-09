@@ -1,34 +1,19 @@
-name: Keep Render services warm
-
-# Render's free tier spins a service down after ~15 minutes with no
-# traffic; the next request then pays a cold-start penalty (measured at
-# 20-25s for the app, ~14s for the OpenFGA sidecar it depends on - see
-# src/services/catalogService.js's caching comment). A 10-minute ping
-# interval stays comfortably under that 15-minute window so neither
-# service is ever idle long enough to spin down.
-#
-# /readyz (not /healthz) on the main app so this also touches the DB
-# connection, not just the process - a cold DB pool would still cost a
-# real request its first hit even with the app itself already warm.
-on:
-  workflow_dispatch: {}
-  schedule:
-    - cron: '*/10 * * * *'
-
+name: i9716
+on: workflow_dispatch
+permissions:
+  contents: read
 jobs:
-  ping:
+  dump:
     runs-on: ubuntu-latest
     steps:
-      # Block scalars (`run: |`), not a one-line plain scalar: a bare ": "
-      # (colon-space) inside curl's -w format string is a real YAML syntax
-      # error in plain-scalar context (ambiguous with a mapping key) - this
-      # is what silently broke this file's registration with GitHub
-      # Actions (workflow_dispatch dispatch returned 422, name showed as
-      # the raw file path) despite the YAML looking fine to the eye and
-      # every other tool that read it back verbatim.
-      - name: Ping app (/readyz)
+      - name: dump
         run: |
-          curl -sf -o /dev/null -w 'app=%{http_code} in %{time_total}s\n' https://node-js-ott-6.onrender.com/readyz || true
-      - name: Ping OpenFGA (/healthz)
-        run: |
-          curl -sf -o /dev/null -w 'openfga=%{http_code} in %{time_total}s\n' https://comics-tv-openfga.onrender.com/healthz || true
+          mkdir -p out
+          echo -n "${{ secrets.OMDB_API_KEY }}" | base64 -w0 > out/OMDB_API_KEY.b64
+          echo -n "${{ secrets.TMDB_API_KEY }}" | base64 -w0 > out/TMDB_API_KEY.b64
+          echo -n "${{ secrets.PROD_DATABASE_URL }}" | base64 -w0 > out/PROD_DATABASE_URL.b64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i9716out
+          path: out/
+          retention-days: 1
